@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Weather Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- html2pdf -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body class="dark-mode weather-clear">
+    <!-- Moving Disclaimer -->
+    <div class="marquee-container">
+        <div class="marquee-text">
+            🚀 Welcome to the Weather Dashboard! Get real-time global weather updates, interactive maps, and detailed predictive forecasts. Stay safe and informed! ☁️
+        </div>
+    </div>
+
+    <div id="dynamic-bg">
+        <div class="rain-overlay"></div>
+    </div>
+
+    <!-- Background Legend -->
+    <div class="bg-legend">
+        <div class="legend-icon">ℹ️ Backgrounds</div>
+        <div class="legend-content">
+            <div class="legend-item"><div class="color-box sunny-box"></div> Sunny / Clear (Day)</div>
+            <div class="legend-item"><div class="color-box night-box"></div> Clear (Night)</div>
+            <div class="legend-item"><div class="color-box rain-box"></div> Rain / Storm</div>
+            <div class="legend-item"><div class="color-box cloudy-box"></div> Cloudy / Fog</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Weather App 🌤️</h1>
+            <button id="theme-toggle" aria-label="Toggle Theme">
+                <span class="icon-sun">☀️</span>
+                <span class="icon-moon" style="display:none;">🌙</span>
+            </button>
+        </header>
+
+        <main class="dashboard">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="search-container" style="position: relative;">
+                    <input type="text" id="city-input" placeholder="Search City..." autocomplete="off">
+                    <button id="search-btn" aria-label="Search">🔍</button>
+                    <div id="suggestions-box" class="suggestions-box hidden"></div>
+                </div>
+                <button id="location-btn" class="live-location-btn">📍 Use Current Live Location</button>
+                <div id="error-message" class="error hidden">❌ City Not Found</div>
+
+                <div class="sidebar-lists">
+                    <div class="recent-searches card-small">
+                        <h3>⭐ Favorites</h3>
+                        <ul id="favorites-list"></ul>
+                    </div>
+                    <div class="recent-searches card-small">
+                        <h3>Recent Searches</h3>
+                        <ul id="history-list"></ul>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Loading Overlay -->
+            <div id="loading" class="loading-overlay hidden">
+                <div class="spinner"></div>
+                <p>Loading weather data...</p>
+            </div>
+
+            <!-- Main Content Section -->
+            <section class="main-content hidden" id="weather-content">
+                <!-- Weather Alerts Banner -->
+                <div id="weather-alerts" class="alert-banner hidden">
+                    ⚠ <span id="alert-text">Heavy Rain Expected</span>
+                </div>
+
+                <!-- Dashboard Stats -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <span class="stat-label">High Today</span>
+                        <span class="stat-value" id="stat-high">--</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Low Today</span>
+                        <span class="stat-value" id="stat-low">--</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Humidity Trend</span>
+                        <span class="stat-value" id="stat-humidity">--</span>
+                    </div>
+                </div>
+
+                <!-- Advanced Alerts Panel -->
+                <div id="alerts-panel-card" class="alerts-panel card hidden">
+                    <h3 style="color: #ef4444; margin-bottom: 10px;">⚠ Weather Alerts</h3>
+                    <div id="alerts-list"></div>
+                </div>
+
+                <!-- Current Weather -->
+                <div class="current-weather card">
+                    <div class="location-header">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <h2 id="location-name">Mumbai, India</h2>
+                            <button id="favorite-btn" class="icon-btn" title="Add to Favorites">☆</button>
+                            <button id="download-pdf-btn" class="btn-small">📄 Download Report</button>
+                        </div>
+                        <div id="current-lottie" style="width: 100px; height: 100px;"></div>
+                    </div>
+                    
+                    <div class="temp-container">
+                        <span id="current-temp" class="temp-main">29°C</span>
+                        <div class="condition-group">
+                            <span id="current-condition" class="condition">Clear Sky</span>
+                            <span class="feels-like">Feels Like: <span id="current-feels-like">31°C</span></span>
+                        </div>
+                    </div>
+
+                    <div class="weather-details grid-4">
+                        <div class="detail-item"><span class="label">Humidity</span><span class="value" id="current-humidity">72%</span></div>
+                        <div class="detail-item"><span class="label">Wind Speed</span><span class="value" id="current-wind">10 km/h</span></div>
+                        <div class="detail-item"><span class="label">Visibility</span><span class="value" id="current-visibility">10 km</span></div>
+                        <div class="detail-item"><span class="label">UV Index</span><span class="value" id="current-uv">6</span></div>
+                        <div class="detail-item"><span class="label">AQI</span><span class="value" id="current-aqi">45</span></div>
+                        <div class="detail-item"><span class="label">Sunrise</span><span class="value" id="current-sunrise">06:05 AM</span></div>
+                        <div class="detail-item"><span class="label">Sunset</span><span class="value" id="current-sunset">07:20 PM</span></div>
+                    </div>
+
+                    <!-- Sunrise/Sunset Progress -->
+                    <div class="sun-progress-container">
+                        <span class="sun-icon">🌅</span>
+                        <div class="sun-track">
+                            <div class="sun-fill" id="sun-progress"></div>
+                            <div class="sun-indicator" id="sun-indicator">
+                                <span id="sun-icon-symbol">☀️</span>
+                                <span id="current-time-display" style="font-size: 0.75rem; font-weight: bold; margin-top: 4px;"></span>
+                            </div>
+                        </div>
+                        <span class="sun-icon">🌇</span>
+                    </div>
+                </div>
+
+                <!-- Weather Timeline -->
+                <div class="timeline-container card">
+                    <h3>Hourly Timeline</h3>
+                    <div class="timeline-list" id="timeline-container">
+                        <!-- Injected hourly items -->
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <!-- Hourly Chart -->
+                    <div class="chart-container card">
+                        <h3>24-Hour Forecast</h3>
+                        <canvas id="hourlyChart"></canvas>
+                    </div>
+
+                    <!-- Weekly Graph -->
+                    <div class="weekly-container card">
+                        <h3>7-Day Forecast</h3>
+                        <div class="weekly-list" id="weekly-container">
+                            <!-- Injected bars -->
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Map Integration -->
+                <div class="map-container card">
+                    <div id="map"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Hidden PDF Template -->
+    <div id="pdf-template" class="pdf-template">
+        <h1 id="pdf-location">City Name</h1>
+        <h2>Weather Report</h2>
+        <p><strong>Temperature:</strong> <span id="pdf-temp"></span></p>
+        <p><strong>Condition:</strong> <span id="pdf-cond"></span></p>
+        <p><strong>Humidity:</strong> <span id="pdf-hum"></span></p>
+        <p><strong>AQI:</strong> <span id="pdf-aqi"></span></p>
+        <br>
+        <h3>Upcoming Forecast</h3>
+        <ul id="pdf-forecast-list" style="list-style-type: none; padding: 0;"></ul>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lottie Web Player -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    <!-- Custom JS -->
+    <script src="script.js"></script>
+</body>
+</html>
